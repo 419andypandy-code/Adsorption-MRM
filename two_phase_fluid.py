@@ -53,20 +53,20 @@ class axially_dispersed_2D_reactor:
     
     self.construct_residual(self):
         Jac_accum = sps.diags(1/self.dt, self.c.shape)
-        self.D_ax = mrm.construct_coeff_matrix(self.D_ax, self.c.shape())
-        self.D_rad = mrm.construct_coeff_matrix(self.D_rad, self.c_shape())
+        self.D_ax = mrm.construct_coeficient_matrix(self.D_ax, self.c.shape())
+        self.D_rad = mrm.construct_coefficient_matrix(self.D_rad, self.c_shape())
         
         # Axial Flux: Dispersion - Convection
         conv_ax_bc, Conv_ax_mat = mrm.construct_convflux_upwind(self.c, self.x_f, self.x_c, bc_ax, axis=0)
         grad_ax_bc, Grad_ax_mat = mrm.construct_gradient(self.c, self.x_f, self.x_c, bc_ax, axis=0)
-        div_ax  = mrm.construct_div(self.c, self.x_f, self.x_c)
+        div_ax  = mrm.construct_div(self.c.shape(), self.x_f, nu=0, axis = 0)
         Flux_ax = div_ax @ (Conv_ax_mat + self.D_ax @ Grad_ax_mat)
         flux_ax_bc = div_ax @ (conv_ax_bc + self.D_ax @ grad_ax_bc)
         
         # Radial Flux: Dispersion - Convection
         conv_rad_bc, Conv_rad_mat = mrm.construct_convflux_upwind(self.c, self.r_f, self.r_c, bc_rad, axis=1)
         grad_rad_bc, Grad_rad_mat = mrm.construct_gradient(self.c, self.r_f, self.r_c, bc_rad, axis=1)
-        div_rad = mrm.construct_div(self.c, self.r_c, self.r_f, axis = 1)
+        div_rad = mrm.construct_div(self.c.shape(), self.r_f, nu=1, axis = 1)
         Flux_rad = div_ax @ (Conv_rad_mat + self.D_ax @ Grad_rad_mat)
         flux_rad_bc = div_ax @ (conv_rad_bc + self.D_ax @ grad_rad_bc)
         
