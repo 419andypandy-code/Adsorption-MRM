@@ -80,7 +80,7 @@ class axially_dispersed_2D_reactor:
         
         # CSTR Inlet Phases:
         # # Gas Phase
-        f[..., 0]= 1
+        f[..., 0]= 2
         f[..., 1]= 1
         
         # # Liquid Phase
