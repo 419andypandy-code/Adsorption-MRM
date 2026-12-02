@@ -1,6 +1,6 @@
 import numpy as np
 import pymrm as mrm
-import scipy as sps
+import scipy.sparse as sps
 
 # A to B reactor axially dispersed in 2 Dimensions
 class axially_dispersed_2D_reactor:
@@ -32,7 +32,7 @@ class axially_dispersed_2D_reactor:
         
         # Grid Properties
         self.x_c = np.linspace(0, self.L_b, self.Nx) 
-        self.x_f = 
+        self.x_f = (self.Nx/2 + self.x_c) - self.Nx
         
         self.r_c = np.linspace(0, self.R_b, self.Ny) 
         self.r_f =
@@ -42,6 +42,10 @@ class axially_dispersed_2D_reactor:
         self.D_ax = np.array([1e3, 1e3, 1e3, 1e3,
                                 1e-5, 1e-5, 1e-5, 1e-5, 
                                 1e3, 1e3, 1e3, 1e3])
+        
+        self.D_rad = np.array([1e3, 1e3, 1e3, 1e3,
+                                1e-5, 1e-5, 1e-5, 1e-5, 
+                                1e3, 1e3, 1e3, 1e3])
         # Boundary Conditions
         
     self.concentration_field(self):
@@ -49,13 +53,23 @@ class axially_dispersed_2D_reactor:
     
     self.construct_residual(self):
         Jac_accum = sps.diags(1/self.dt, self.c.shape)
+        self.D_ax = mrm.construct_coeff_matrix(self.D_ax, self.c.shape())
+        self.D_rad = mrm.construct_coeff_matrix(self.D_rad, self.c_shape())
+        
         # Axial Flux: Dispersion - Convection
-        conv_bc, Conv_ax_mat = mrm.construct_convflux_upwind(self.c, self.x_f, self.x_c, bc_ax, axis=0)
-        grad_bc, Grad_ax_mat = mrm.construct_gradient(self.c, self.x_f, self.x_c, bc_ax, axis=0)
+        conv_ax_bc, Conv_ax_mat = mrm.construct_convflux_upwind(self.c, self.x_f, self.x_c, bc_ax, axis=0)
+        grad_ax_bc, Grad_ax_mat = mrm.construct_gradient(self.c, self.x_f, self.x_c, bc_ax, axis=0)
+        div_ax  = mrm.construct_div(self.c, self.x_f, self.x_c)
+        Flux_ax = div_ax @ (Conv_ax_mat + self.D_ax @ Grad_ax_mat)
+        flux_ax_bc = div_ax @ (conv_ax_bc + self.D_ax @ grad_ax_bc)
         
         # Radial Flux: Dispersion - Convection
-        conv_bc, Conv_ax_mat = mrm.construct_convflux_upwind(self.c, self.x_f, self.x_c, bc_rad, axis=1)
-        grad_bc, Grad_ax_mat = mrm.construct_gradient(self.c, self.x_f, self.x_c, bc_rad, axis=1)
+        conv_rad_bc, Conv_rad_mat = mrm.construct_convflux_upwind(self.c, self.r_f, self.r_c, bc_rad, axis=1)
+        grad_rad_bc, Grad_rad_mat = mrm.construct_gradient(self.c, self.r_f, self.r_c, bc_rad, axis=1)
+        div_rad = mrm.construct_div(self.c, self.r_c, self.r_f, axis = 1)
+        Flux_rad = div_ax @ (Conv_rad_mat + self.D_ax @ Grad_rad_mat)
+        flux_rad_bc = div_ax @ (conv_rad_bc + self.D_ax @ grad_rad_bc)
+        
         
     self.reaction(self, c):
         f = np.zeros_like(self.c)
@@ -92,6 +106,11 @@ class axially_dispersed_2D_reactor:
         
     self.solve(self):
         iter = 0 
+        c_old = self.c.copy()
         for i in self.Nt:
             result = mrm.newton(lambda c: self.lin_pde(c), self.g_react)
+            c = result.x
+            c_old = c
+            
+            iter = iter + 1
             
