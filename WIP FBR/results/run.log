@@ -1,0 +1,64 @@
+Selected CO2 isotherm equation: Toth
+Selected Toth isotherm data: Shi
+Selected H2O isotherm equation: GAB
+Selected adsorption rate equation: Toth rate
+Selected H2O rate equation: LDF rate
+
+
+Initializing gas mixture properties...
+Mixture gas density at T=298K: 1.142463 [kg/m³]
+Mixture gas heat capacity at T=298K: 1044.608826 [J/kg/K]
+Mixture gas thermal conductivity at T=298K: 0.025809 [W/m/K]
+Viscosities at T=298K: CO₂ = 1.52E-05 Pa·s, H₂O = 1.06E-05 Pa·s, N₂ = 2.15E-05 Pa·s
+Mixture viscosity at T=298K: 1.00E-05 Pa·s
+Specific heat capacity of the Lewatit particle: 1306.7376451511193 [J/kg/K]
+Particle classification: Geldart B
+Archimedes number: 5328
+Minimum fluidization velocity: 0.067628 m/s
+Minimum-fluidization voidage: 0.3988
+Calculating constant phase fractions.
+Calculating constant mass-transfer coefficients.
+
+Initializing diffusion coefficients...
+Knudsen diffusion coefficients m2/s: CO2 7.19E-06
+Knudsen diffusion coefficients m2/s: H2O 1.12E-05
+Molecular diffusion coefficients (Patm) m²/s: CO2-N2 2.29E-05, H2O-N2 3.64E-05, CO2-H2O 2.94E-05
+Mixture diffusion coefficients (Patm) m²/s: CO2 2.30E-05, H2O 3.64E-05, N2 3.44E-05
+Effective diluted particle diffusion coefficients m2/s: CO2 2.38E-06
+
+Initializing adimentional numbers...
+Reynolds number: 51.49
+Schmidt number for CO2: 0.38, H2O: 0.24
+Prandtl number: 0.40
+Sherwood number for CO2: 10.49, H2O: 9.28
+Nusselt number: 37.49
+Boundary layer mass transfer coefficient for CO2: 6.02E-01, H2O: 8.44E-01 m/s
+Biot number for CO2: 149.64, H2O: 209.90
+2D Wall heat transfer coefficient: 1.45E+02 W/m²/K (Adiabatic = False)
+1D Overall heat transfer coefficient: 1.94E+00 W/m²/K (Adiabatic = False)
+
+Initializing axial dispersion and conduction...
+Axial dispersion coefficient for CO2: 2.31E-01 m²/s
+Axial dispersion coefficient for H2O: 2.36E-01 m²/s
+Axial dispersion coefficient for N2: 2.35E-01 m²/s
+Axial effective conductivity: 5.20E-01  W/m/K
+
+Initializing radial dispersion and conduction...
+Radial dispersion coefficient (temporary): 0.001 m²/s
+Radial effective conductivity: 2.46E-01  W/m/K
+Selected CO2 isotherm equation: Toth
+Selected Toth isotherm data: Young
+Selected H2O isotherm equation: GAB
+Selected adsorption rate equation: Toth rate
+Selected H2O rate equation: LDF rate
+
+THE SIZE IS 4
+Selected tortuosity model: Wakao-Smith, tau factor = 2.96
+Knudsen diffusion coefficients m2/s: CO2 7.19E-06, H2O 1.12E-05
+Molecular diffusion coefficients m2/s: CO2-N2 1.53E-05, H2O-N2 2.11E-05
+Effective diluted diffusion coefficients m2/s: CO2 1.65E-06, H2O 2.48E-06
+
+Selected external mass transfer model: no resistances
+
+PDE system: start solving
+PDE system: end solving

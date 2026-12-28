@@ -1,0 +1,40 @@
+{
+  "time_s": 60000.0,
+  "feed_saturation_reached": true,
+  "relative_tolerance": 0.01,
+  "feed_saturated_state_is_stationary": true,
+  "max_feed_state_gas_residual_mol_m3_s": 1.4551915228366852e-11,
+  "gas_species": [
+    "CO2",
+    "H2O",
+    "N2"
+  ],
+  "solid_species": [
+    "CO2",
+    "H2O"
+  ],
+  "effluent_mol_m3": [
+    0.04088468990295642,
+    0.3789506001935436,
+    40.4747734881571
+  ],
+  "feed_mol_m3": [
+    0.04089461870706113,
+    0.3789506002011398,
+    40.474773488152934
+  ],
+  "max_gas_relative_error": [
+    0.0003950789322417347,
+    3.269212707265875e-11,
+    1.3570169451431868e-13
+  ],
+  "feed_equilibrium_loading_mol_kg": [
+    0.980189507932052,
+    1.6506047218842694
+  ],
+  "max_loading_relative_error": [
+    0.00022383643556900414,
+    3.982047713884876e-11
+  ],
+  "max_temperature_error_K": 0.0
+}
