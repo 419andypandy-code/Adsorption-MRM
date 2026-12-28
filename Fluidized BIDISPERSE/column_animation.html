@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidisperse bed transient animation</title>
+<style>
+body { font: 16px system-ui, sans-serif; margin: 2rem auto; padding: 0 1rem; max-width: 1100px; color: #15232e; background: #f3f6f8; }
+h1 { font-size: 1.7rem; }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; }
+button, select { font: inherit; padding: .35rem .65rem; color: inherit; }
+input { flex: 1; min-width: 10rem; }
+output { font-variant-numeric: tabular-nums; min-width: 8rem; }
+#plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: .75rem; }
+canvas { display: block; width: 100%; background: white; border: 1px solid #cbd7df; border-radius: 5px; }
+</style>
+</head>
+<body>
+<h1>Bidisperse bed transient animation</h1>
+<div class="controls">
+<button id="play" type="button" disabled>Play</button>
+<label>View <select id="view" disabled>
+<option>Gas axial profiles</option><option>Loading and temperature profiles</option>
+<option>Gas phase maps</option><option>Loading and temperature maps</option>
+</select></label>
+<label>Duration <select id="speed" disabled>
+<option value="5000">5 s</option><option value="10000" selected>10 s</option><option value="20000">20 s</option>
+</select></label>
+<input id="frame" type="range" min="0" value="0" aria-label="Saved simulation frame" disabled>
+<output id="time" for="frame"></output>
+</div>
+<p id="status" role="status">Loading saved simulation states…</p>
+<div id="plots"></div>
+<script id="column-data" type="application/json">__COLUMN_DATA__</script>
+<script>
+"use strict";
+const names = ["CO₂", "H₂O", "N₂"];
+const phases = ["Bubble", "Cloud / wake", "Emulsion"];
+const titles = names.flatMap(name => phases.map(phase => name + " · " + phase))
+    .concat(["CO₂ loading", "H₂O loading", "Temperature"]);
+const unit = index => index < 9 ? "mol/m³ gas" : index < 11 ? "mol/kg solid" : "K";
+const number = value => String(Number(value.toPrecision(5)));
+const element = id => document.getElementById(id);
+const play = element("play"), view = element("view"), speed = element("speed");
+const slider = element("frame"), time = element("time"), plots = element("plots");
+
+async function start() {
+    const data = JSON.parse(element("column-data").textContent);
+    const compressed = Uint8Array.from(atob(data.states), character => character.charCodeAt(0));
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const fields = new Float32Array(await new Response(stream).arrayBuffer());
+    const [count, nz, nr, variables] = data.shape;
+    const times = data.times;
+    const last = count - 1;
+    const span = times[last] - times[0];
+    const zMax = data.z[nz], rMax = data.r[nr];
+    let frame = 0, panels = [], request = null;
+
+    const valueAt = (z, r, v) => fields[((frame * nz + z) * nr + r) * variables + v];
+    const color = fraction => "hsl(" + (230 - 190 * Math.min(1, Math.max(0, fraction))) + " 80% 45%)";
+
+    function draw() {
+        slider.value = frame;
+        time.value = "t = " + number(times[frame]) + " s";
+        for (const [v, canvas] of panels) {
+            const ctx = canvas.getContext("2d");
+            const map = view.selectedIndex >= 2;
+            const left = 83, right = 364, top = 37, bottom = 200;
+            const low = data.minimum[v], high = data.maximum[v];
+            const scaleLow = high === low ? low - Math.max(Math.abs(low) * .01, 1e-12) : low;
+            const scaleHigh = high === low ? high + Math.max(Math.abs(high) * .01, 1e-12) : high;
+            const width = right - left, height = bottom - top;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#15232e";
+            ctx.font = "bold 16px system-ui";
+            ctx.fillText(titles[v], 15, 23);
+            ctx.font = "13px system-ui";
+            if (map) {
+                for (let z = 0; z < nz; z++) {
+                    for (let r = 0; r < nr; r++) {
+                        const x = left + data.r[r] / rMax * width;
+                        const xNext = left + data.r[r + 1] / rMax * width;
+                        const y = bottom - data.z[z + 1] / zMax * height;
+                        const yNext = bottom - data.z[z] / zMax * height;
+                        ctx.fillStyle = color((valueAt(z, r, v) - scaleLow) / (scaleHigh - scaleLow));
+                        ctx.fillRect(x, y, xNext - x + .2, yNext - y + .2);
+                    }
+                }
+                for (let i = 0; i < 90; i++) {
+                    ctx.fillStyle = color(i / 89);
+                    ctx.fillRect(15 + i, 257, 1, 8);
+                }
+                ctx.fillStyle = "#15232e";
+                ctx.fillText(number(scaleLow) + " to " + number(scaleHigh) + " " + unit(v), 114, 265);
+            }
+            ctx.strokeStyle = "#cbd7df";
+            ctx.fillStyle = "#15232e";
+            ctx.textAlign = "right";
+            for (let tick = 0; tick <= 4; tick++) {
+                const part = tick / 4, y = bottom - part * height;
+                if (!map) {
+                    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+                }
+                ctx.fillText(number(map ? part * zMax : scaleLow + part * (scaleHigh - scaleLow)), left - 7, y + 4);
+            }
+            ctx.textAlign = "center";
+            for (let tick = 0; tick <= 4; tick++) {
+                const part = tick / 4;
+                ctx.fillText(number(part * (map ? rMax : zMax)), left + part * width, bottom + 17);
+            }
+            ctx.fillText(map ? "Bed radius [m]" : "Axial position [m]", (left + right) / 2, bottom + 36);
+            ctx.save();
+            ctx.translate(17, (top + bottom) / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(map ? "Axial position [m]" : unit(v), 0, 0);
+            ctx.restore();
+            ctx.textAlign = "left";
+            ctx.strokeRect(left, top, width, height);
+            if (!map) {
+                ctx.beginPath();
+                ctx.strokeStyle = "#00628b";
+                ctx.lineWidth = 2;
+                for (let z = 0; z < nz; z++) {
+                    let sum = 0;
+                    for (let r = 0; r < nr; r++) sum += valueAt(z, r, v);
+                    const x = left + (data.z[z] + data.z[z + 1]) / (2 * zMax) * width;
+                    const y = bottom - (sum / nr - scaleLow) / (scaleHigh - scaleLow) * height;
+                    if (z === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                    if (nz === 1) ctx.fillRect(x - 2, y - 2, 4, 4);
+                }
+                ctx.stroke();
+                ctx.lineWidth = 1;
+            }
+        }
+    }
+
+    function setView() {
+        const gas = view.selectedIndex % 2 === 0;
+        panels = titles.flatMap((title, index) => {
+            if ((index < 9) !== gas) return [];
+            const canvas = document.createElement("canvas");
+            canvas.width = 390;
+            canvas.height = view.selectedIndex >= 2 ? 280 : 248;
+            canvas.setAttribute("role", "img");
+            canvas.setAttribute("aria-label", title);
+            return [[index, canvas]];
+        });
+        plots.replaceChildren(...panels.map(([, canvas]) => canvas));
+        element("status").textContent = view.selectedIndex < 2
+            ? "Axial profiles show the arithmetic mean across radial cells."
+            : "Maps show the saved axial and radial grid cells.";
+        draw();
+    }
+
+    function pause() {
+        if (request !== null) cancelAnimationFrame(request);
+        request = null;
+        play.textContent = "Play";
+    }
+
+    function playFromFrame() {
+        if (frame === last) frame = 0;
+        draw();
+        const offset = times[frame] - times[0];
+        const duration = Number(speed.value);
+        const started = performance.now();
+        play.textContent = "Pause";
+        function tick(now) {
+            const target = times[0] + offset + (now - started) / duration * span;
+            const previous = frame;
+            while (frame < last && times[frame + 1] <= target) frame++;
+            if (frame !== previous) draw();
+            if (frame === last) pause();
+            else request = requestAnimationFrame(tick);
+        }
+        request = requestAnimationFrame(tick);
+    }
+
+    slider.max = last;
+    slider.oninput = () => { pause(); frame = Number(slider.value); draw(); };
+    view.onchange = setView;
+    speed.onchange = () => { if (request !== null) { pause(); playFromFrame(); } };
+    play.onclick = () => { if (request === null) playFromFrame(); else pause(); };
+    setView();
+    view.disabled = false;
+    slider.disabled = play.disabled = speed.disabled = count < 2;
+}
+
+start().catch(error => {
+    element("status").textContent = "Could not load saved simulation states. Open this file in a current browser. " + error.message;
+});
+</script>
+</body>
+</html>
